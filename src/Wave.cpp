@@ -1,9 +1,6 @@
-#include "gen/Wave.hpp"
-
-#include "gen/Dungeon.hpp"
+#include "dg/algo/Wave.hpp"
 
 #include <algorithm>
-#include <bit>
 #include <bitset>
 #include <stdexcept>
 #include <utility>
@@ -14,73 +11,17 @@ namespace {
 
 using Options = std::bitset<256>; // tiles a slot may still become
 
-std::vector<Tile> buildTiles()
-{
-    constexpr Socket passages[] = {Socket::Narrow, Socket::Medium, Socket::Wide};
-    std::vector<Tile> tiles;
-    tiles.push_back({false, {}, 420}); // plain rock
-
-    // Corridors never end nowhere: at least two sides are open.
-    for (const Socket width : passages)
-        for (unsigned mask = 0; mask < 16; ++mask) {
-            const int count = std::popcount(mask);
-            if (count < 2)
-                continue;
-            const bool straight = mask == 0b0101 || mask == 0b1010;
-            Tile t;
-            for (unsigned side = 0; side < 4; ++side)
-                t.sides[side] = mask >> side & 1 ? width : Socket::Wall;
-            t.weight = (straight ? 40 : count == 2 ? 16 : count == 3 ? 8 : 4) * (4 - passageWidth(width)) / 2;
-            tiles.push_back(t);
-            // A narrow passage may branch off a larger one.
-            if (count == 3 && width != Socket::Narrow) {
-                for (unsigned side = 0; side < 4; ++side)
-                    if (!(mask >> ((side + 2) % 4) & 1))
-                        t.sides[side] = Socket::Narrow;
-                tiles.push_back(t);
-            }
-        }
-
-    // Rooms spread over several tiles, through their open sides.
-    for (unsigned mask = 0; mask < 16; ++mask) {
-        const int open = std::popcount(mask);
-        const bool through = mask == 0b0101 || mask == 0b1010;
-        const int weight = open == 0 ? 24 : open == 1 ? 95 : through ? 12 : open == 2 ? 170 : open == 3 ? 52 : 16;
-        Tile t;
-        t.room = true;
-        for (unsigned side = 0; side < 4; ++side)
-            t.sides[side] = mask >> side & 1 ? Socket::Open : Socket::Wall;
-        t.weight = weight;
-        tiles.push_back(t);
-        for (std::size_t a = 0; a < 4; ++a) {
-            if (t.sides[a] == Socket::Open)
-                continue;
-            for (const Socket width : passages) {
-                Tile door = t;
-                door.sides[a] = width;
-                door.weight = std::max(1, weight / (3 * passageWidth(width)));
-                tiles.push_back(door);
-            }
-            for (std::size_t b = a + 1; b < 4; ++b) {
-                if (t.sides[b] == Socket::Open)
-                    continue;
-                Tile doors = t;
-                doors.sides[a] = doors.sides[b] = Socket::Narrow;
-                doors.weight = std::max(1, weight / 4);
-                tiles.push_back(doors);
-            }
-        }
-    }
-    return tiles;
-}
-
 class Wave {
 public:
-    Wave(int columns, int rows, const std::vector<Tile>& tiles)
+    Wave(int columns, int rows, const std::vector<WaveTile>& tiles, std::optional<int> border)
         : m_columns(columns), m_rows(rows), m_tiles(tiles), m_slots(static_cast<std::size_t>(columns * rows))
     {
-        if (tiles.size() > Options().size())
-            throw std::logic_error("too many wave tiles");
+        int sockets = border.value_or(0) + 1;
+        for (const WaveTile& tile : tiles)
+            for (const int side : tile.sides)
+                sockets = std::max(sockets, side + 1);
+        for (auto& side : m_with)
+            side.resize(static_cast<std::size_t>(sockets));
         for (std::size_t t = 0; t < tiles.size(); ++t)
             for (std::size_t side = 0; side < 4; ++side)
                 m_with[side][static_cast<std::size_t>(tiles[t].sides[side])].set(t);
@@ -91,15 +32,18 @@ public:
         for (int i = 0; i < columns * rows; ++i) {
             Options& slot = m_slots[static_cast<std::size_t>(i)] = all;
             for (std::size_t side = 0; side < 4; ++side)
-                if (neighbour(i, side) < 0)
-                    slot &= m_with[side][static_cast<std::size_t>(Socket::Wall)];
+                if (border && neighbour(i, side) < 0)
+                    slot &= m_with[side][static_cast<std::size_t>(*border)];
+            m_possible = m_possible && slot.any();
         }
-        for (int i = 0; i < columns * rows; ++i)
-            propagate(i);
+        for (int i = 0; i < columns * rows && m_possible; ++i)
+            m_possible = propagate(i);
     }
 
     bool run(Rng& rng)
     {
+        if (!m_possible)
+            return false;
         struct Choice {
             std::vector<Options> before;
             int slot;
@@ -126,12 +70,12 @@ public:
         return true;
     }
 
-    const Tile& at(std::size_t slot) const
+    std::size_t at(std::size_t slot) const
     {
         std::size_t t = 0;
         while (!m_slots[slot][t])
             ++t;
-        return m_tiles[t];
+        return t;
     }
 
 private:
@@ -184,7 +128,7 @@ private:
                 if (next < 0)
                     continue;
                 Options allowed;
-                for (std::size_t s = 0; s < SocketCount; ++s)
+                for (std::size_t s = 0; s < m_with[side].size(); ++s)
                     if ((m_slots[static_cast<std::size_t>(slot)] & m_with[side][s]).any())
                         allowed |= m_with[(side + 2) % 4][s];
                 Options& options = m_slots[static_cast<std::size_t>(next)];
@@ -201,18 +145,22 @@ private:
     }
 
     int m_columns, m_rows;
-    const std::vector<Tile>& m_tiles;
+    const std::vector<WaveTile>& m_tiles;
     std::vector<Options> m_slots;
-    Options m_with[4][SocketCount]; // tiles having this socket on this side
+    std::array<std::vector<Options>, 4> m_with; // tiles having this number on this side
+    bool m_possible = true;
 };
 
 } // namespace
 
-std::vector<Tile> collapseWave(int columns, int rows, Rng& rng)
+std::vector<std::size_t> collapseWave(int columns, int rows, const std::vector<WaveTile>& tiles, std::optional<int> border, Rng& rng)
 {
-    static const std::vector<Tile> tiles = buildTiles();
-    Wave wave(columns, rows, tiles);
-    std::vector<Tile> out;
+    const auto wrong = [](int side) { return side < 0 || side > 255; };
+    if (tiles.empty() || tiles.size() > Options().size() || columns < 0 || rows < 0 || wrong(border.value_or(0))
+        || std::any_of(tiles.begin(), tiles.end(), [&](const WaveTile& t) { return t.weight < 1 || std::any_of(t.sides.begin(), t.sides.end(), wrong); }))
+        throw std::invalid_argument("wrong wave tiles");
+    Wave wave(columns, rows, tiles, border);
+    std::vector<std::size_t> out;
     if (wave.run(rng))
         for (std::size_t i = 0; i < static_cast<std::size_t>(columns * rows); ++i)
             out.push_back(wave.at(i));
