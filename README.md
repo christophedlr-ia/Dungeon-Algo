@@ -2,7 +2,7 @@
 
 Des algorithmes de génération sur des grilles et des graphes. Ils ne connaissent ni les donjons,
 ni le rendu : ils peuvent servir à tout autre domaine. Bibliothèque C++20, qui ne dépend que de
-[`dungeon-core`](../core).
+[`dungeon-core`](https://github.com/christophedlr-ia/Dungeon-Core).
 
 | En-tête | Contenu |
 |---|---|
@@ -21,10 +21,21 @@ ni le rendu : ils peuvent servir à tout autre domaine. Bibliothèque C++20, qui
 ## Utilisation
 
 ```cmake
-add_subdirectory(libs/core)
-add_subdirectory(libs/algo)
+include(FetchContent)
+FetchContent_Declare(dungeon_algo
+    GIT_REPOSITORY https://github.com/christophedlr-ia/Dungeon-Algo.git
+    GIT_TAG v0.1.0)
+FetchContent_MakeAvailable(dungeon_algo)
 target_link_libraries(mon-editeur PRIVATE dg::algo)
 ```
+
+Ses dépendances (`dungeon-core`) sont téléchargées automatiquement ; celles de cette famille le sont par `cmake/DungeonLibs.cmake`, à une version fixe. Pour travailler sur leurs sources, il suffit de donner le dossier où elles sont rangées côte à côte (`Dungeon-Core`, `Dungeon-Map`…) :
+
+```sh
+cmake -S . -B build -DDG_LIBS_DIR=..
+```
+
+Pour une seule d'entre elles : `-DFETCHCONTENT_SOURCE_DIR_DUNGEON_CORE=../Dungeon-Core`.
 
 ```cpp
 #include "dg/algo/Maze.hpp"
@@ -47,7 +58,7 @@ ce qu'est un mur, une porte ou un obstacle.
 ## Tests
 
 ```sh
-cmake -S libs/algo -B build-algo
-cmake --build build-algo
-ctest --test-dir build-algo
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build
 ```

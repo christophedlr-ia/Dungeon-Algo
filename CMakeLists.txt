@@ -6,9 +6,8 @@ project(dungeon-algo
     LANGUAGES CXX)
 
 # --- Dependencies -------------------------------------------------------------
-if(NOT TARGET dg::core)
-    add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../core ${CMAKE_CURRENT_BINARY_DIR}/core)
-endif()
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/DungeonLibs.cmake)
+dg_use_library(Core v0.1.0)
 
 # --- Library ------------------------------------------------------------------
 add_library(dungeon-algo STATIC src/Aggregation.cpp src/Graph.cpp src/Mask.cpp src/Relief.cpp src/Rewrite.cpp src/Split.cpp
