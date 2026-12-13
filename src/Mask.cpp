@@ -30,6 +30,39 @@ std::vector<std::vector<Point>> components(const Mask& mask)
     return out;
 }
 
+bool connected(const Mask& mask, const std::vector<Point>& cells)
+{
+    if (cells.empty())
+        return true;
+    Mask wanted(mask.width(), mask.height());
+    std::size_t left = 0;
+    for (const Point p : cells) {
+        if (!mask.at(p.x, p.y))
+            return false;
+        if (!wanted[p]) {
+            wanted[p] = 1;
+            ++left;
+        }
+    }
+    // Stops as soon as all of them have been reached.
+    Mask seen(mask.width(), mask.height());
+    std::vector<Point> queue{cells.front()};
+    seen[cells.front()] = 1;
+    for (std::size_t i = 0; i < queue.size(); ++i) {
+        const Point p = queue[i];
+        if (wanted[p] && --left == 0)
+            return true;
+        for (const Point d : Directions) {
+            const Point n{p.x + d.x, p.y + d.y};
+            if (mask.at(n.x, n.y) && !seen[n]) {
+                seen[n] = 1;
+                queue.push_back(n);
+            }
+        }
+    }
+    return false;
+}
+
 int neighbours(const Mask& mask, Point p)
 {
     int count = 0;

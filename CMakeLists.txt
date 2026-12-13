@@ -10,7 +10,7 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/DungeonLibs.cmake)
 dg_use_library(Core v0.1.0)
 
 # --- Library ------------------------------------------------------------------
-add_library(dungeon-algo STATIC src/Aggregation.cpp src/Graph.cpp src/Mask.cpp src/Relief.cpp src/Rewrite.cpp src/Split.cpp
+add_library(dungeon-algo STATIC src/Aggregation.cpp src/Graph.cpp src/Mask.cpp src/Relief.cpp src/Rewrite.cpp src/Scatter.cpp src/Split.cpp
     src/Voronoi.cpp src/Wave.cpp)
 add_library(dg::algo ALIAS dungeon-algo)
 target_include_directories(dungeon-algo PUBLIC ${PROJECT_SOURCE_DIR}/include)
@@ -29,7 +29,7 @@ target_compile_options(dungeon-algo PRIVATE ${DG_ALGO_WARNINGS})
 option(DG_ALGO_TESTS "Build the tests of dungeon-algo" ${PROJECT_IS_TOP_LEVEL})
 if(DG_ALGO_TESTS)
     enable_testing()
-    foreach(name grid graph growth)
+    foreach(name grid graph growth scatter)
         add_executable(algo-${name}-test tests/${name}_test.cpp)
         target_link_libraries(algo-${name}-test PRIVATE dg::algo)
         set_target_properties(algo-${name}-test PROPERTIES CXX_EXTENSIONS OFF)

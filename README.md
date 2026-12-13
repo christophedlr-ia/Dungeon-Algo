@@ -8,9 +8,10 @@ ni le rendu : ils peuvent servir à tout autre domaine. Bibliothèque C++20, qui
 |---|---|
 | `dg/algo/Aggregation.hpp` | agrégation limitée par diffusion (DLA) |
 | `dg/algo/Graph.hpp` | arbre couvrant minimal, paires de points, groupes connectés |
-| `dg/algo/Mask.hpp` | masques : composantes connexes, automate cellulaire |
+| `dg/algo/Mask.hpp` | masques : composantes connexes, cases toujours reliées, automate cellulaire |
 | `dg/algo/Maze.hpp` | labyrinthes de Prim et par backtracking |
 | `dg/algo/Path.hpp` | parcours en largeur, plus court chemin de Dijkstra |
+| `dg/algo/Scatter.hpp` | tirage de cases espacées les unes des autres |
 | `dg/algo/Relief.hpp` | bruits de Perlin et de simplex, diamond-square |
 | `dg/algo/Rewrite.hpp` | L-systèmes et grammaires génératives |
 | `dg/algo/Split.hpp` | découpage binaire de l'espace (BSP) |

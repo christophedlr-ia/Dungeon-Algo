@@ -12,6 +12,11 @@ using Mask = Grid<std::uint8_t>; // 0 or 1
 // 4-connected components, in scan order.
 std::vector<std::vector<Point>> components(const Mask& mask);
 
+// Whether all these cells are set and lie in one 4-connected piece of the mask:
+// what tells, once some cells have been cleared, whether a way through them
+// still exists. True when there is no cell at all.
+bool connected(const Mask& mask, const std::vector<Point>& cells);
+
 // How many of the four cells around are set.
 int neighbours(const Mask& mask, Point p);
 
