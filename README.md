@@ -25,7 +25,7 @@ ni le rendu : ils peuvent servir à tout autre domaine. Bibliothèque C++20, qui
 include(FetchContent)
 FetchContent_Declare(dungeon_algo
     GIT_REPOSITORY https://github.com/christophedlr-ia/Dungeon-Algo.git
-    GIT_TAG v0.1.0)
+    GIT_TAG v0.2.0)
 FetchContent_MakeAvailable(dungeon_algo)
 target_link_libraries(mon-editeur PRIVATE dg::algo)
 ```
